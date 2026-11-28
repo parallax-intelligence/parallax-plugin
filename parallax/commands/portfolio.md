@@ -44,8 +44,8 @@ Checkup Batches A, B, C still execute. Advisor mode adds the following:
 
 | Tool | Parameters | Notes |
 |---|---|---|
-| `analyze_portfolio` | `portfolio=[{date, symbol, weight}]`, `fields=["portfolio_summary","performance_metrics","rolling_metrics","drawdown_analysis"]` | Async — server waits for the result; never re-call. Returns/risk. May exceed 180K chars — fall back to checkup path if truncated |
-| `analyze_portfolio` | `portfolio=[{date, symbol, weight}]`, `fields=["concentration_metrics","sector_allocation","company_contribution"]` | Async — server waits for the result; never re-call. Sector/factor concentration. There is no `holdings` or `lens` parameter — the tool takes a dated `portfolio` array plus a `fields` subset |
+| `analyze_portfolio` | `portfolio=[{date, symbol, weight}]`, `fields=["portfolio_summary","performance_metrics","rolling_metrics","drawdown_analysis"]` | Async — waits up to 45 s; on a `status: "running"` reply follow the async-jobs skill; never re-call. Returns/risk. May exceed 180K chars — fall back to checkup path if truncated |
+| `analyze_portfolio` | `portfolio=[{date, symbol, weight}]`, `fields=["concentration_metrics","sector_allocation","company_contribution"]` | Async — waits up to 45 s; on a `status: "running"` reply follow the async-jobs skill; never re-call. Sector/factor concentration. There is no `holdings` or `lens` parameter — the tool takes a dated `portfolio` array plus a `fields` subset |
 
 `fields` is a validated enum — an invalid name fails the tool call with a schema error, not a silently-dropped entry in `invalid_fields`. Use only names from the `response-shapes` skill.
 
@@ -63,11 +63,11 @@ Select up to 8 holdings per health-flags drill-down rules (flag count desc, weig
 
 If drill-down adds a ⚠ MISMATCH holding, re-run the Checkup Mode Batch C flag evaluation and health status before rendering.
 
-News: `get_news_synthesis` for holdings >10% weight AND flagged, cap 5. Async — server waits for the result; never re-call; fire it in this batch so its server-side wait overlaps the drill-down calls.
+News: `get_news_synthesis` for holdings >10% weight AND flagged, cap 5. Async — waits up to 45 s; on a `status: "running"` reply follow the async-jobs skill; never re-call; fire it in this batch so its server-side wait overlaps the drill-down calls.
 
 ### Batch D — AI Assessment (after all data)
 
-`get_assessment` with prompt incorporating: portfolio findings, flags, macro, drill-down data, client context. Fire it once classifications are assigned; if news returned no result, build the prompt without it. Exclude ⚠ MISMATCH holdings from the assessment prompt (empty profiles produce hallucinated factor narratives). Async — server waits for the result; on a "still running" reply follow the async-jobs skill; never re-call. If it does not return a result, render the label per the async-jobs skill ("Analysis pending" with the `job_id` if still running; "Analysis unavailable" if it failed) and continue.
+`get_assessment` with prompt incorporating: portfolio findings, flags, macro, drill-down data, client context. Fire it once classifications are assigned; news is a supporting job: if it is still running when the prompt is ready, or failed, build the prompt without it and keep its async-jobs label. Exclude ⚠ MISMATCH holdings from the assessment prompt (empty profiles produce hallucinated factor narratives). Async — waits up to 45 s; on a "still running" reply follow the async-jobs skill; never re-call. If it does not return a result, render the label per the async-jobs skill ("Analysis pending" with the `job_id` if still running; "Analysis unavailable" if it failed) and continue.
 
 **Output:** Performance vs Benchmark → Health badge → Scorecard → Flags → ⚠ MISMATCH table (if any) → Per-Holding Analysis → Macro Context → Suitability Assessment → Prioritized Classifications (per health-flags skill, with §12 informational preface).
 

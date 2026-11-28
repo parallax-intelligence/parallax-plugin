@@ -76,7 +76,7 @@ Every classification must cite a **specific flag or data finding**. No generic a
 | `get_stock_outlook` | aspect="risk_return" | Risk profile vs peers |
 | `get_peer_snapshot` | — | Current scores + peer context. Cross-validate per the conventions skill; on mismatch move the holding to ⚠ MISMATCH |
 
-**News (selective):** Call `get_news_synthesis` only for holdings with weight >10% AND flagged, OR in a sector with active macro developments. Cap at 5. News is async: the server waits up to 150s; never re-call it, and render the async-jobs label if it returns no result.
+**News (selective):** Call `get_news_synthesis` only for holdings with weight >10% AND flagged, OR in a sector with active macro developments. Cap at 5. News is async: each call waits up to 45 s; on a `status: "running"` reply follow the async-jobs skill; never re-call it, and render the async-jobs label if it is still running after the budget or fails.
 
 ## Scoring Fallback Ladder
 

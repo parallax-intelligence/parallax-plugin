@@ -28,22 +28,24 @@ Call the tool **once**. If the job finished within 45 seconds, use the result di
 
 `check_job_status` costs 0 credits. It waits up to 45 seconds per call; while the job is still running it returns after about 30 seconds.
 
-Spend up to 9 `check_job_status` calls per job. With the first 45-second wait, this covers about 5 minutes in total, the same as the old server wait. Space the checks: do other work between them where the workflow has other work, rather than calling back to back. A `running` reply is not a timeout and not a failure.
+Spend up to 9 `check_job_status` calls per job. With the first 45-second wait, this covers about 5 minutes in total. When several jobs run at once, check them in one parallel batch, not one after another. Space the checks: do other work between them where the workflow has other work. Each check waits on the server for up to 45 s, so calling back to back is fine when there is no other work. A `running` reply is not a timeout and not a failure.
 
 ## Failure and Timeout Handling
 
-**Never re-call the original async tool**: a second call can start and bill a new job. Upstream reuses a job for an identical request only within 5 minutes, and never for `build_stock_universe`, `get_assessment`, or reports called with `force=true`.
+**Never re-call the original async tool**: a second call can start and bill a new job.
 
-Identify each reply by its fields, never by its error text:
+Identify each reply by its fields. The "status unknown" and "terminal" rows can share the same fields (`success: false`, a `job_id`, no `status`); only there does the error text decide:
 
 | Reply | Meaning | Action |
 |---|---|---|
-| Tool reply with `success: false`, a `job_id` and `status: "running"` | Still running | The one exception to the rule that `success: false` ends the section. Call `check_job_status` with that `job_id`. |
+| Tool reply with `success: false`, a `job_id` and `status: "running"` | Still running | Not a failure. Call `check_job_status` with that `job_id`. |
 | `check_job_status` with `success: true`, `status` of `pending`, `queued`, `running` or `processing`, and a `next_step` | Not done | Counts as one check. Check again within the budget. |
-| `check_job_status` with `success: false`, a `job_id` and no `status`, error saying the job status could not be read | Status unknown | Counts as one check. Call again. |
+| `check_job_status` with `success: false`, a `job_id` and no `status`, error saying "The job status could not be read" | Status unknown | Counts as one check. Call again. Still unread when the budget runs out: treat the job as still running. |
 | `status: "completed"` with a `result` | Done | Use the `result` field. |
-| `status: "failed"`, a completed job with no result, or a job not found or expired | Terminal | Render "Analysis unavailable — <short reason>." Do not re-call. |
+| `status: "failed"`, a completed job with no result, an error saying the job "not found. It may have expired or never existed", an unexpected `status`, or any other `check_job_status` error (such as 401 or 403) | Terminal | Render "Analysis unavailable — <short reason>." Add the `job_id` when the reply has one. Do not re-call. |
 | Any other `success: false` from the original tool (no `status: "running"`) | Terminal | Render "Analysis unavailable — <short reason>." Do not re-call. |
+
+**Core and supporting jobs.** A core job produces what the command exists to deliver, or an input other sections need: a universe build, a requested stock or ETF report, and the analysis a command is named for (the Palepu analysis in `/parallax:credit` and in the quality screen of `/parallax:screen`). A command may name its own core job. Every other job is supporting: news, technicals, and an assessment or analysis added to another result. An assessment that sums up the result is core whenever it starts. Keep checking every job while other sections are built. A section that needs a supporting job's result does not wait for it: when the section is built, it uses the result if the job has finished, and is otherwise built without it while the job renders pending, or unavailable if it failed. Once every other section is ready, spend the rest of the budget on core jobs, and at most 2 more checks (about 1 minute) on each supporting job; a supporting job never holds the reply longer than that. For a supporting job, "still running after the budget" means still running after those 2 checks, or after the budget, whichever comes first.
 
 A job still running after the budget renders as "Analysis pending — ask me to check job <job_id> later today." The server keeps a job for 24 hours after its last update, so a later `check_job_status` call with the same `job_id` can still pick it up.
 

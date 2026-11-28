@@ -66,7 +66,7 @@ Dot notation is supported and preferred — request `commentary.headline`, not t
 
 ## Semantic guards
 
-1. **`get_telemetry` returns inline.** A scoped call normally returns a result directly with no `job_id` (on its rare 120s timeout it returns a "still running" reply with a `job_id`; handle it per the async-jobs skill and do not re-call), even though the server waits on it internally for up to 120s (see the `async-jobs` skill). Verified 2026-08-11.
+1. **`get_telemetry` returns inline.** A scoped call returns a result directly with no `job_id`; it is a synchronous read. If it ever returns a `job_id` with `status: "running"`, handle it per the async-jobs skill and do not re-call. Verified 2026-08-11.
 2. **Telemetry is market/basket-level, never per-security.** Do not attach a telemetry-derived confidence tag to an individual holding row; it describes the tape, not the name.
 3. **A block that is absent is not a block that is zero.** If a requested field does not appear in the response, treat it as unavailable and say so — never render it as null, zero, or "no concentration risk."
 4. **Field subsets do not change semantics.** Requesting fewer fields never re-scopes a computation; `performance_metrics` covers the same period whether or not you also asked for `drawdown_analysis`.

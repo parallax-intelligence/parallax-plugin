@@ -38,11 +38,11 @@ Batch B also issues two async data calls. Issue them in the same parallel messag
 | `get_technical_analysis` | `symbol` | Trend, RSI, MACD, support/resistance |
 | `get_news_synthesis` | `symbol` | Catalysts and news context |
 
-Both are async: the server waits for each job and returns the result in the same call (each call waits up to 45 s). Never re-call one; on a "still running" or failed reply, follow the async-jobs skill. They are kept out of Batch A because a parallel batch returns only when its slowest call returns.
+Both are async: the server waits for each job and returns the result inline if the job finishes within 45 s. Never re-call one; on a "still running" or failed reply, follow the async-jobs skill. They are kept out of Batch A because a parallel batch returns only when its slowest call returns.
 
 ## Batch C — AI Assessment (after A + B)
 
-`get_assessment` with a comprehensive prompt incorporating: factor scores, 52-week score trends, key ratios, technical stance, macro context, dividend profile, risk/return vs peers, and the user's specific question/thesis if provided. Async — server waits for the result; on a "still running" reply follow the async-jobs skill; never re-call. If it does not return a result, render the label per the async-jobs skill ("Analysis pending" with the `job_id` if still running; "Analysis unavailable" if it failed) and continue.
+`get_assessment` with a comprehensive prompt incorporating: factor scores, 52-week score trends, key ratios, technical stance, macro context, dividend profile, risk/return vs peers, and the user's specific question/thesis if provided. Async — waits up to 45 s; on a "still running" reply follow the async-jobs skill; never re-call. If it does not return a result, render the label per the async-jobs skill ("Analysis pending" with the `job_id` if still running; "Analysis unavailable" if it failed) and continue.
 
 Apply fallback rules from conventions skill for any missing data.
 
