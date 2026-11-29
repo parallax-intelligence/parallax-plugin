@@ -36,11 +36,11 @@ Batch B needs only the resolved symbol, but launch it after the Batch A cross-va
 
 | Tool | Parameters | Purpose |
 |---|---|---|
-| `get_financial_analysis` | `symbol` | Solvency assessment — async, up to ~5 min server-side |
+| `get_financial_analysis` | `symbol` | Solvency assessment — async, typically 2-5 min; the call returns within 45 s, then follow the async-jobs skill |
 | `get_score_analysis` | `symbol` | Quality-score trajectory (52w server default) |
 | `get_telemetry` | fields: regime_tag, signals, commentary.headline, commentary.mechanism, divergences | Market regime; no symbol parameter |
 
-`get_financial_analysis` is async — server waits for the result; on a "still running" reply follow the async-jobs skill; never re-call. If it does not return a result, render the label per the async-jobs skill ("Analysis pending" with the `job_id` if still running; "Analysis unavailable" if it failed) in the Solvency section and continue with every other metric.
+`get_financial_analysis` is this command's core job (async-jobs skill). It is async — waits up to 45 s; on a "still running" reply follow the async-jobs skill; never re-call. If it does not return a result, render the label per the async-jobs skill ("Analysis pending" with the `job_id` if still running; "Analysis unavailable" if it failed) in the Solvency section and continue with every other metric.
 
 ## Altman Z-Score
 

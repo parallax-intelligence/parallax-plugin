@@ -65,7 +65,7 @@ Call `get_score_analysis` per equity holding in parallel (no explicit `weeks` �
 
 For the **top 3 equity detractors** by weighted contribution, call `get_news_synthesis` in parallel. Reuse the cross-validated `get_peer_snapshot` results from Step 2. An ETF detractor gets no news call; list it in Top Detractors with its price attribution only.
 
-`get_news_synthesis` is async — server waits for the result; on a "still running" reply follow the async-jobs skill; never re-call. Fire it in the same parallel batch as the other data calls so its server-side wait overlaps theirs; the batch returns when news returns. If it does not return a result, render the label per the async-jobs skill ("Analysis pending" with the `job_id` if still running; "Analysis unavailable" if it failed) inside Top Detractors and finish every other section.
+`get_news_synthesis` is async — waits up to 45 s; on a "still running" reply follow the async-jobs skill; never re-call. Fire it in the same parallel batch as the other data calls so its server-side wait overlaps theirs; the batch returns within 45 s. If it does not return a result, render the label per the async-jobs skill ("Analysis pending" with the `job_id` if still running; "Analysis unavailable" if it failed) inside Top Detractors and finish every other section.
 
 **A "Transient" verdict must not be finalized before the detractor's news resolves** (or its absence is confirmed). Step 5's provisional flag keys on whether a major event broke after the last score data point, which only the news reveals. If news is still pending, mark the affected divergence rows provisional-pending-news.
 

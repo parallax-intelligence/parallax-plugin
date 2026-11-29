@@ -442,11 +442,11 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("always `null`", analyze)
 
     def test_async_set_matches_the_server(self) -> None:
-        """Eight tools wait server-side and return a job_id only on timeout.
+        """Eight tools wait server-side up to 45 s, then return a job_id with status running.
 
-        Re-calling one after a timeout submits and bills a new job, so every
-        async list must name all eight, and no command may tell the model to
-        poll as the normal path.
+        Re-calling one submits and bills a new job, so every async list must
+        name all eight, and no command may tell the model to poll before the
+        tool itself has returned.
         """
         async_tools = (
             "get_stock_report", "get_etf_report", "get_financial_analysis", "get_assessment",
