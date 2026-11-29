@@ -16,7 +16,7 @@ Eight Parallax tools submit a job and the MCP server waits for it internally. Ea
 | `analyze_portfolio` | ~1-3 min | |
 | `get_news_synthesis` | ~30-90s, instant if cached | |
 | `get_technical_analysis` | ~15-30s | |
-| `build_stock_universe` | ~15-40s | Check the original job first; a narrower retry only after a failure, as a new billed query (5 credits) — see Failure and Timeout Handling |
+| `build_stock_universe` | ~15-40s | Check the original job; never start a replacement or narrower query — see Failure and Timeout Handling |
 
 `get_telemetry` reads synchronously; callers see an inline result. If it ever returns a `job_id` with `status: "running"`, handle it the same way and do not re-call it.
 
@@ -49,7 +49,7 @@ Identify each reply by its fields. The "status unknown" and "terminal" rows can 
 
 A job still running after the budget renders as "Analysis pending — ask me to check job <job_id> later today." The server keeps a job for 24 hours after its last update, so a later `check_job_status` call with the same `job_id` can still pick it up.
 
-**`build_stock_universe` is the one designed exception.** On a "still running" reply, follow the check budget on the returned `job_id`. If it is still running after the budget, report the `job_id` and offer to check later; never start a second job while the first runs. Only if the job failed, run one narrower query. That narrower query is a new billed call (5 credits); say so, and run it at most once.
+**`build_stock_universe` has no exception.** On a "still running" reply, follow the check budget on the returned `job_id`. If it is still running after the budget, report the `job_id` and offer to check later; never start a second job while the first runs. If the job failed, it is terminal like any other: report it, and never start a replacement or narrower query.
 
 `check_job_status`'s own description says the same: async tools already poll internally, and it should only be called if a tool returned a `job_id` without a result.
 

@@ -13,7 +13,7 @@ argument-hint: "[investment theme, e.g. 'profitable AI infrastructure companies'
 
 **Empty-universe gate (required first check):** if the universe comes back empty, skip Steps 2-6 entirely — report the empty result and suggest a narrower/reworded query. Never call holdings-requiring tools with no holdings.
 
-**Timeout fallback:** on a "still running" reply, follow the async-jobs check budget on the returned `job_id`. If it is still running after the budget, do not start a second job: treat the universe as empty for this run (the empty-universe gate above applies; never substitute `check_portfolio_redundancy` or any other tool as a placeholder), and name the pending `job_id` with an offer to check it later. Only if the job failed, run one narrower query — a new billed call (5 credits), not a re-call. Handle that query's reply the same way (the async-jobs check budget if still running); if it fails or is still pending, treat the universe as empty for this run (as above).
+**Timeout fallback:** on a "still running" reply, follow the async-jobs check budget on the returned `job_id`. If it is still running after the budget, do not start a second job: treat the universe as empty for this run (the empty-universe gate above applies; never substitute `check_portfolio_redundancy` or any other tool as a placeholder), and name the pending `job_id` with an offer to check it later. If the job failed, treat the universe as empty for this run (as above) and say the job failed. Never start a replacement or narrower universe job.
 
 **Divergence assertion:** if the query named 2+ sectors but >60% of results collapse into a single sector, fail loud: "universe collapsed to single sector despite multi-sector request."
 
